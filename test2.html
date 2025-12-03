@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneKit v3.0 Demo</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; padding: 2em; background-color: #f4f4f9; color: #333; }
+        nav { margin-bottom: 2em; border-bottom: 1px solid #ddd; padding-bottom: 1em; }
+        nav a { margin-right: 1em; text-decoration: none; color: #007bff; font-weight: bold; }
+        nav a:hover { text-decoration: underline; }
+        #app { margin-top: 1em; }
+        .user-card, .counter, .api-demo, .store-controls { border: 1px solid #ccc; padding: 1em; margin-top: 1em; border-radius: 8px; background-color: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .counter { text-align: center; }
+        .counter button { font-size: 1.5em; padding: 0.5em 1em; margin: 0 0.5em; cursor: pointer; }
+        .protected { color: red; font-weight: bold; }
+        .code-block { background-color: #e9e9e9; padding: 1em; border-radius: 4px; margin-top: 1em; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+    <nav>
+        <a href="#/">Home</a>
+        <a href="#/profile/123">Profile</a>
+        <a href="#/about">About</a>
+        <a href="#/non-existent-page">404 Test</a>
+    </nav>
+
+    <main id="app">
+        <p>Loading application...</p>
+    </main>
+
+    <script src="./onekit.js"></script>
+    <script>
+    // --- 1. DEFINE STORES, COMPONENTS, AND ROUTES ---
+
+    // Define the user store
+    ok.store.defineStore('user', {
+        state: { isLoggedIn: false, userName: '' },
+        getters: {
+            welcomeMessage: (state) => state.isLoggedIn ? `Welcome, ${state.userName}!` : 'Please log in.'
+        },
+        actions: {
+            login: (state, name) => { state.isLoggedIn = true; state.userName = name; },
+            logout: (state) => { state.isLoggedIn = false; state.userName = ''; }
+        }
+    });
+
+    // Register the Counter component
+    ok.component.register('Counter', {
+        data: { count: 0 },
+        template: `<div class="counter"><h3>Counter Component</h3><button data-on-click="decrement">-</button><span>{{count}}</span><button data-on-click="increment">+</button></div>`,
+        methods: {
+            // FIX 1: Call this.update() after changing state
+            increment() { this.state.count++; this.update(); },
+            decrement() { this.state.count--; this.update(); }
+        }
+    });
+
+    // Register the UserProfile component
+    ok.component.register('UserProfile', {
+        props: { userId: 'default-user' },
+        data: { name: 'John Doe' },
+        template: `<div class="user-card"><h3>User Profile Component</h3><p>User ID: {{userId}}</p><input type="text" value="{{name}}" data-on-input="updateName" /><button data-on-click="changeName">Change Name</button></div>`,
+        methods: {
+            // NOTE: We do NOT call this.update() here.
+            // Calling update on every input would reset the cursor and make typing impossible.
+            // The state is updated, and a future re-render will show the correct value.
+            updateName(e) { this.state.name = e.target.value; },
+            changeName() { this.emit('name-changed', { newName: this.state.name }); }
+        }
+    });
+
+    // Register a "HomePage" component
+    ok.component.register('HomePage', {
+        template: `<div></div>`,
+        mounted() {
+            const container = ok(this.element);
+            
+            const counterInstance = ok.component.create('Counter');
+            // FIX 2: Call update() once after creation to bind initial events
+            counterInstance.update(); 
+            container.append(counterInstance.element);
+
+            const userProfileInstance = ok.component.create('UserProfile', { userId: 'user-abc-123' });
+            // FIX 2: Call update() once after creation to bind initial events
+            userProfileInstance.update();
+            container.append(userProfileInstance.element);
+            
+            // Listen for the event on the component's element
+            ok(userProfileInstance.element).on('name-changed', (e) => {
+                console.log('Name was changed via event:', e.detail);
+            });
+
+            const userStore = ok.store.useStore('user');
+            const storeControlsHtml = `
+                <div class="store-controls">
+                    <h3>Global User Store</h3>
+                    <p id="welcome-message">${userStore.getters.welcomeMessage}</p>
+                    <button id="login-btn">Log in as Bob</button>
+                    <button id="logout-btn">Log out</button>
+                </div>`;
+            container.append(storeControlsHtml);
+
+            const welcomeMessageEl = container.find('#welcome-message');
+            const loginBtn = container.find('#login-btn');
+            const logoutBtn = container.find('#logout-btn');
+
+            function updateUIFromStore() {
+                welcomeMessageEl.text(userStore.getters.welcomeMessage);
+            }
+
+            ok.reactive.watch('isLoggedIn', updateUIFromStore);
+            ok.reactive.watch('userName', updateUIFromStore);
+
+            loginBtn.on('click', () => userStore.actions.login('Bob'));
+            logoutBtn.on('click', () => userStore.actions.logout());
+        }
+    });
+
+    // --- 2. CUSTOM HASH ROUTER (This part is correct and unchanged) ---
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const routes = {
+            '/': 'HomePage',
+            '/profile/:id': function(params) {
+                const id = params && params.id ? params.id : 'unknown';
+                return `<div><h2>Profile Page</h2><p>Viewing profile for user ID: <strong>${id}</strong></p></div>`;
+            },
+            '/about': function() {
+                return '<div><h2>About Page</h2><p>This is a demo of the OneKit JavaScript library.</p></div>';
+            }
+        };
+
+        const notFoundRoute = function() {
+            return '<div><h2>404 - Page Not Found</h2><p>The page you are looking for does not exist.</p></div>';
+        };
+
+        function render(path) {
+            console.log('Rendering path:', path);
+            let routeHandler = routes[path];
+
+            if (!routeHandler) {
+                for (const routePath in routes) {
+                    if (routePath.includes(':')) {
+                        const pathSegments = path.split('/');
+                        const routeSegments = routePath.split('/');
+                        
+                        if (pathSegments.length === routeSegments.length) {
+                            const params = {};
+                            let isMatch = true;
+                            
+                            for (let i = 0; i < routeSegments.length; i++) {
+                                if (routeSegments[i].startsWith(':')) {
+                                    params[routeSegments[i].substring(1)] = pathSegments[i];
+                                } else if (routeSegments[i] !== pathSegments[i]) {
+                                    isMatch = false;
+                                    break;
+                                }
+                            }
+                            
+                            if (isMatch) {
+                                routeHandler = routes[routePath];
+                                ok('#app').html(routeHandler(params));
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (routeHandler) {
+                if (typeof routeHandler === 'string') {
+                    const componentInstance = ok.component.create(routeHandler);
+                    ok.component.mount(componentInstance, '#app');
+                } else if (typeof routeHandler === 'function') {
+                    ok('#app').html(routeHandler());
+                }
+            } else {
+                ok('#app').html(notFoundRoute());
+            }
+        }
+
+        function getPathFromHash() {
+            const hash = window.location.hash;
+            if (!hash || hash === '#') {
+                return '/';
+            }
+            return hash.substring(1);
+        }
+
+        window.addEventListener('hashchange', function() {
+            render(getPathFromHash());
+        });
+
+        render(getPathFromHash());
+    });
+
+    </script>
+</body>
+</html>

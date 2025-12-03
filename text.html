@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneKit Browser Example</title>
+</head>
+<body>
+
+    <h1>OneKit Browser Mode</h1>
+
+    <div id="list"></div>
+
+    <!-- Load OneKit -->
+    <script src="./onekit.js"></script>
+
+    <script>
+        // API URL
+        const API_URL =
+            "https://script.google.com/macros/s/AKfycbzVCC93V8GClQGNRJIBRH7CeBG9vzxE5zvfc280D8oH78BJQwKMZ9X3ddQo_r7u4uzX/exec";
+
+        // OneKit reactive data (browser version)
+        const state = ok.reactive.reactive({
+            items: [],
+            loading: true,
+            error: null
+        });
+
+        // Watch for state changes and update the UI
+        function updateUI() {
+            const listElement = document.getElementById('list');
+            
+            if (state.loading) {
+                listElement.innerHTML = `<p>Loading...</p>`;
+                return;
+            }
+
+            if (state.error) {
+                listElement.innerHTML = `<p style="color:red">${state.error}</p>`;
+                return;
+            }
+
+            if (!state.items.length) {
+                listElement.innerHTML = `<p>No Data Found</p>`;
+                return;
+            }
+
+            listElement.innerHTML = state.items
+                .map(
+                    (item) => `
+                <div style="padding:10px; margin:5px; border:1px solid #ddd">
+                    <b>${item.title}</b><br>
+                    <span>${item.description}</span>
+                </div>
+            `
+                )
+                .join("");
+        }
+
+        // Watch for changes in the state
+        ok.reactive.watch('loading', updateUI);
+        ok.reactive.watch('error', updateUI);
+        ok.reactive.watch('items', updateUI);
+
+        async function loadData() {
+            state.loading = true;
+            state.error = null;
+
+            try {
+                // Increase timeout to 15 seconds to avoid AbortError
+                const res = await ok.http.get(API_URL, { timeout: 15000 });
+                state.items = res.data || [];
+            } catch (e) {
+                console.error(e);
+                state.error = "Failed to load data!";
+            }
+
+            state.loading = false;
+        }
+
+        // Initial UI update
+        updateUI();
+        
+        // Load data
+        loadData();
+    </script>
+</body>
+</html>

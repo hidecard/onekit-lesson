@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Test Component Fix</title>
+</head>
+<body>
+    <h1>Testing Component Element Creation</h1>
+    <div id="test-container"></div>
+
+    <script src="./onekit.js"></script>
+    <script>
+        // Register a simple test component
+        ok.component.register('test-component', {
+            template: '<div><h2>Hello {{ name }}!</h2><p>Count: {{ count }}</p></div>',
+            data: { count: 0 },
+            props: { name: 'World' }
+        });
+
+        // Test component creation
+        try {
+            const component = ok.component.create('test-component', { name: 'OneKit' });
+            console.log('Component created:', component);
+            console.log('Component element:', component.element);
+
+            if (component.element) {
+                console.log('SUCCESS: Component element is set!');
+                console.log('Element HTML:', component.element.outerHTML);
+
+                // Test mounting
+                ok.component.mount(component, '#test-container');
+                console.log('Component mounted successfully');
+            } else {
+                console.error('FAILED: Component element is null/undefined');
+            }
+        } catch (error) {
+            console.error('Error creating component:', error);
+        }
+    </script>
+</body>
+</html>

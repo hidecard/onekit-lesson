@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneKit Router Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+        nav {
+            background-color: #333;
+            color: white;
+            padding: 1rem;
+        }
+        nav ul {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            gap: 1rem;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+        }
+        nav a:hover {
+            background-color: #555;
+        }
+        main {
+            padding: 2rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .page {
+            background-color: #f9f9f9;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .home { border-left: 4px solid #3498db; }
+        .about { border-left: 4px solid #e74c3c; }
+        .contact { border-left: 4px solid #2ecc71; }
+        .user { border-left: 4px solid #f39c12; }
+        h1 { color: #333; margin-top: 0; }
+        .user-info { background-color: #ecf0f1; padding: 1rem; border-radius: 4px; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/about">About</a></li>
+            <li><a href="/contact">Contact</a></li>
+            <li><a href="/user/123">User Profile</a></li>
+        </ul>
+    </nav>
+
+    <main id="app">
+        <!-- Router content will be rendered here -->
+    </main>
+
+    <!-- Include OneKit library -->
+    <script src="onekit.js"></script>
+
+    <script>
+        // Wait for DOM to be ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Define route components as functions that return HTML
+            function HomePage() {
+                return `
+                    <div class="page home">
+                        <h1>Welcome to OneKit Router Demo</h1>
+                        <p>This is the home page. Use the navigation above to explore different routes.</p>
+                        <p>The OneKit router allows you to create single-page applications with clean URLs and dynamic content loading.</p>
+                        <button onclick="ok.router.navigate('/about')">Go to About</button>
+                    </div>
+                `;
+            }
+
+            function AboutPage() {
+                return `
+                    <div class="page about">
+                        <h1>About OneKit Router</h1>
+                        <p>OneKit is a lightweight JavaScript library that provides routing capabilities for web applications.</p>
+                        <ul>
+                            <li>Client-side routing with history API</li>
+                            <li>Parameter support in routes</li>
+                            <li>Component-based architecture</li>
+                            <li>Event-driven navigation</li>
+                        </ul>
+                        <button onclick="ok.router.navigate('/contact')">Contact Us</button>
+                    </div>
+                `;
+            }
+
+            function ContactPage() {
+                return `
+                    <div class="page contact">
+                        <h1>Contact Us</h1>
+                        <p>Get in touch with us!</p>
+                        <form id="contactForm">
+                            <div style="margin-bottom: 1rem;">
+                                <label for="name">Name:</label><br>
+                                <input type="text" id="name" name="name" required style="width: 100%; padding: 0.5rem;">
+                            </div>
+                            <div style="margin-bottom: 1rem;">
+                                <label for="email">Email:</label><br>
+                                <input type="email" id="email" name="email" required style="width: 100%; padding: 0.5rem;">
+                            </div>
+                            <div style="margin-bottom: 1rem;">
+                                <label for="message">Message:</label><br>
+                                <textarea id="message" name="message" required style="width: 100%; padding: 0.5rem; height: 100px;"></textarea>
+                            </div>
+                            <button type="submit">Send Message</button>
+                        </form>
+                    </div>
+                `;
+            }
+
+            function UserPage(params) {
+                return `
+                    <div class="page user">
+                        <h1>User Profile</h1>
+                        <div class="user-info">
+                            <h2>User ID: ${params.id}</h2>
+                            <p>This page demonstrates route parameters. The user ID from the URL is: <strong>${params.id}</strong></p>
+                            <p>In a real application, you would fetch user data based on this ID.</p>
+                        </div>
+                        <button onclick="ok.router.navigate('/')">Back to Home</button>
+                    </div>
+                `;
+            }
+
+            function NotFoundPage(requestedPath) {
+                return `
+                    <div class="page" style="border-left: 4px solid #95a5a6;">
+                        <h1>404 - Page Not Found</h1>
+                        <p>The page <strong>${requestedPath}</strong> could not be found.</p>
+                        <p><a href="/">Go back to Home</a></p>
+                    </div>
+                `;
+            }
+
+            // Set up routes
+            ok.router
+                .setBase('')
+                .add('/', HomePage)
+                .add('/about', AboutPage)
+                .add('/contact', ContactPage)
+                .add('/user/:id', UserPage)
+                .notFound(NotFoundPage)
+                .init();
+
+            // Listen for route changes
+            document.addEventListener('routechange', function(event) {
+                console.log('Route changed:', event.detail);
+            });
+
+            // Handle contact form submission
+            ok('#contactForm').on('submit', function(e) {
+                e.preventDefault();
+                const formData = ok(this).form_data();
+                console.log('Form submitted:', formData);
+                alert('Thank you for your message! (This is just a demo)');
+                ok.router.navigate('/');
+            });
+
+            // Add some interactive features
+            ok('button').on('click', function() {
+                // Add a click animation
+                ok(this).scaleIn(200);
+            });
+        });
+    </script>
+</body>
+</html>
