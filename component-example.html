@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneKit Component Usage Example</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .component-demo {
+            border: 1px solid #ddd;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            background-color: #f9f9f9;
+        }
+        .code-block {
+            background-color: #f4f4f4;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            overflow-x: auto;
+        }
+        .highlight {
+            background-color: #e8f4fd;
+            padding: 2px 4px;
+            border-radius: 3px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .todo-item {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+        }
+        .todo-item input {
+            margin-right: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>OneKit Component Usage with Example Code</h1>
+
+    <p>This page demonstrates how to use OneKit's component system with HTML and JavaScript. Components allow you to create reusable UI elements with their own state and behavior.</p>
+
+    <h2>Basic Component Registration</h2>
+    <p>To create a component, you first register it with a name and definition object:</p>
+
+    <div class="code-block">
+        <pre><code>// Register a component
+ok.component.register('my-component', {
+  data: { count: 0 },
+  template: '<div>Count: {{count}}</div>',
+  methods: {
+    increment() { this.state.count++; this.update(); }
+  },
+  mounted: function() {
+    // Component mounted
+  }
+});</code></pre>
+    </div>
+
+    <h2>Creating and Mounting Components</h2>
+    <p>Once registered, you can create instances of the component and mount them to DOM elements:</p>
+
+    <div class="code-block">
+        <pre><code>// Create and mount component
+const component = ok.component.create('my-component');
+ok.component.mount(component, '#container');</code></pre>
+    </div>
+
+    <h2>Example 1: Counter Component</h2>
+    <div class="component-demo">
+        <h3>Counter Component Demo</h3>
+        <div id="counter-container"></div>
+        <button id="create-counter">Create Counter</button>
+        <button id="remove-counter">Remove Counter</button>
+    </div>
+
+    <h3>Counter Component Code</h3>
+    <div class="code-block">
+        <pre><code>// Register Counter Component
+ok.component.register('counter', {
+    data: {
+        count: 0
+    },
+    template: `<div class="counter">
+        <h4>Counter: {{count}}</h4>
+        <button class="increment">Increment</button>
+        <button class="decrement">Decrement</button>
+    </div>`,
+    methods: {
+        increment() {
+            this.state.count++;
+            this.update();
+        },
+        decrement() {
+            this.state.count--;
+            this.update();
+        }
+    },
+    mounted: function() {
+        ok(this.element).on('click', '.increment', () => this.increment());
+        ok(this.element).on('click', '.decrement', () => this.decrement());
+    }
+});</code></pre>
+    </div>
+
+    <h2>Example 2: Todo List Component</h2>
+    <div class="component-demo">
+        <h3>Todo List Component Demo</h3>
+        <div id="todo-container"></div>
+        <button id="create-todo">Create Todo List</button>
+    </div>
+
+    <h3>Todo List Component Code</h3>
+    <div class="code-block">
+        <pre><code>// Register Todo Component
+ok.component.register('todo-list', {
+    data: {
+        todos: [],
+        newTodo: ''
+    },
+    template: `<div class="todo-app">
+        <h4>Todo List</h4>
+        <input type="text" placeholder="Add new todo" data-bind="newTodo">
+        <button class="add-todo">Add</button>
+        <div id="todo-items"></div>
+    </div>`,
+    methods: {
+        addTodo() {
+            if (this.state.newTodo.trim()) {
+                this.state.todos.push({ text: this.state.newTodo.trim(), done: false });
+                this.state.newTodo = '';
+                this.update();
+            }
+        },
+        toggleTodo(index) {
+            this.state.todos[index].done = !this.state.todos[index].done;
+            this.update();
+        },
+        removeTodo(index) {
+            this.state.todos.splice(index, 1);
+            this.update();
+        }
+    },
+    mounted: function() {
+        ok(this.element).on('click', '.add-todo', () => this.addTodo());
+        ok(this.element).on('keypress', 'input[data-bind="newTodo"]', (e) => {
+            if (e.key === 'Enter') this.addTodo();
+        });
+        ok(this.element).on('change', 'input[type="checkbox"]', (e) => {
+            const index = parseInt(e.target.getAttribute('data-index'));
+            this.toggleTodo(index);
+        });
+        ok(this.element).on('click', '.remove', (e) => {
+            const index = parseInt(e.target.getAttribute('data-index'));
+            this.removeTodo(index);
+        });
+    }
+});</code></pre>
+    </div>
+
+    <h2>Example 3: User Profile Component with Props</h2>
+    <div class="component-demo">
+        <h3>User Profile Component Demo</h3>
+        <div id="user-container"></div>
+        <button id="create-user">Create User Profile</button>
+    </div>
+
+    <h3>User Profile Component Code</h3>
+    <div class="code-block">
+        <pre><code>// Register User Profile Component
+ok.component.register('user-profile', {
+    props: ['user'],
+    template: `<div class="user-profile">
+        <img src="{{ user.avatar }}" alt="{{ user.name }}" style="width: 100px; height: 100px; border-radius: 50%;">
+        <h4>{{ user.name }}</h4>
+        <p>Email: {{ user.email }}</p>
+        <p>Role: {{ user.role }}</p>
+        <p>Joined: {{ user.joinedDate }}</p>
+    </div>`,
+    mounted: function() {
+        // Component mounted with props
+        console.log('User profile mounted for:', this.props.user.name);
+    }
+});</code></pre>
+    </div>
+
+    <h2>Key Concepts</h2>
+    <ul>
+        <li><strong>data:</strong> Initial state for the component</li>
+        <li><strong>template:</strong> HTML template with {{ }} for data binding</li>
+        <li><strong>methods:</strong> Functions that can be called on the component</li>
+        <li><strong>props:</strong> Data passed from parent to component</li>
+        <li><strong>mounted:</strong> Lifecycle hook called when component is mounted</li>
+    </ul>
+
+    <script src="./onekit.js"></script>
+    <script>
+        // Register Counter Component
+        ok.component.register('counter', {
+            data: {
+                count: 0
+            },
+            template: `<div class="counter">
+                <h4>Counter: {{count}}</h4>
+                <button class="increment">Increment</button>
+                <button class="decrement">Decrement</button>
+            </div>`,
+            methods: {
+                increment() {
+                    this.state.count++;
+                    this.update();
+                },
+                decrement() {
+                    this.state.count--;
+                    this.update();
+                }
+            },
+            mounted: function() {
+                ok(this.element).on('click', '.increment', () => this.increment());
+                ok(this.element).on('click', '.decrement', () => this.decrement());
+            }
+        });
+
+        // Register Todo Component
+        ok.component.register('todo-list', {
+            data: {
+                todos: [],
+                newTodo: ''
+            },
+            template: `<div class="todo-app">
+                <h4>Todo List</h4>
+                <input type="text" placeholder="Add new todo" data-bind="newTodo">
+                <button class="add-todo">Add</button>
+                <div id="todo-items"></div>
+            </div>`,
+            methods: {
+                addTodo() {
+                    if (this.state.newTodo.trim()) {
+                        this.state.todos.push({ text: this.state.newTodo.trim(), done: false });
+                        this.state.newTodo = '';
+                        this.renderTodos();
+                    }
+                },
+                toggleTodo(index) {
+                    this.state.todos[index].done = !this.state.todos[index].done;
+                    this.renderTodos();
+                },
+                removeTodo(index) {
+                    this.state.todos.splice(index, 1);
+                    this.renderTodos();
+                },
+                renderTodos() {
+                    const container = ok(this.element).find('#todo-items');
+                    container.html('');
+                    this.state.todos.forEach((todo, index) => {
+                        const itemHtml = `
+                            <div class="todo-item">
+                                <input type="checkbox" data-index="${index}" ${todo.done ? 'checked' : ''}>
+                                <span style="text-decoration: ${todo.done ? 'line-through' : 'none'}">${todo.text}</span>
+                                <button class="remove" data-index="${index}">Remove</button>
+                            </div>
+                        `;
+                        container.append(itemHtml);
+                    });
+
+                    // Re-bind events after rendering
+                    ok(this.element).on('change', 'input[type="checkbox"]', (e) => {
+                        const index = parseInt(e.target.getAttribute('data-index'));
+                        this.toggleTodo(index);
+                    });
+                    ok(this.element).on('click', '.remove', (e) => {
+                        const index = parseInt(e.target.getAttribute('data-index'));
+                        this.removeTodo(index);
+                    });
+                }
+            },
+            mounted: function() {
+                this.renderTodos();
+                ok(this.element).on('click', '.add-todo', () => this.addTodo());
+                ok(this.element).on('keypress', 'input[data-bind="newTodo"]', (e) => {
+                    if (e.key === 'Enter') this.addTodo();
+                });
+                // Bind input to state
+                ok(this.element).find('input[data-bind="newTodo"]').on('input', (e) => {
+                    this.state.newTodo = e.target.value;
+                });
+            }
+        });
+
+        // Register User Profile Component
+        ok.component.register('user-profile', {
+            props: ['user'],
+            template: `<div class="user-profile">
+                <img src="{{ user.avatar }}" alt="{{ user.name }}" style="width: 100px; height: 100px; border-radius: 50%;">
+                <h4>{{ user.name }}</h4>
+                <p>Email: {{ user.email }}</p>
+                <p>Role: {{ user.role }}</p>
+                <p>Joined: {{ user.joinedDate }}</p>
+            </div>`,
+            mounted: function() {
+                console.log('User profile mounted for:', this.props.user.name);
+            }
+        });
+
+        // Event handlers
+        ok('#create-counter').click(function() {
+            const counter = ok.component.create('counter');
+            ok.component.mount(counter, '#counter-container');
+        });
+
+        ok('#remove-counter').click(function() {
+            const container = ok('#counter-container');
+            container.html('');
+        });
+
+        ok('#create-todo').click(function() {
+            const todo = ok.component.create('todo-list');
+            ok.component.mount(todo, '#todo-container');
+        });
+
+        ok('#create-user').click(function() {
+            const user = {
+                name: 'John Doe',
+                email: 'john.doe@example.com',
+                role: 'Developer',
+                joinedDate: 'January 2023',
+                avatar: 'https://via.placeholder.com/100'
+            };
+            const userProfile = ok.component.create('user-profile', { user });
+            ok.component.mount(userProfile, '#user-container');
+        });
+    </script>
+</body>
+</html>
